@@ -1,0 +1,15 @@
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Temporary or logs
+*.log
+.gemini/
+scratch/
