@@ -159,6 +159,11 @@
                         <h3>Weekly Shopping List</h3>
                         <p class="subtitle">Ingredients checklist compiled from your scheduled meals</p>
                         
+                        <div class="shopping-views-toggle">
+                            <button type="button" class="view-toggle-btn active" data-view="combined">Combined List</button>
+                            <button type="button" class="view-toggle-btn" data-view="per-meal">List by Meal</button>
+                        </div>
+
                         <div class="shopping-header-actions" style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
                             <button id="btn-export-list" class="btn btn-primary btn-sm">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px; height:16px;"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
@@ -207,10 +212,6 @@
                 </div>
             </div>
         </div>
-    </div>
-                </div>
-            </section>
-        </main>
     </div>
 
     <!-- Edit Slot Modal / Dropdown -->

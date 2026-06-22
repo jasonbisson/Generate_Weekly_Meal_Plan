@@ -3,7 +3,7 @@ import json
 import re
 
 RECIPES_FILE = 'recipes.js'
-DIRECTORY = '.'
+DIRECTORY = 'recipes'
 
 def load_existing_recipes():
     if not os.path.exists(RECIPES_FILE):

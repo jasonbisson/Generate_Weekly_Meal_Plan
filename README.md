@@ -20,7 +20,7 @@ The application is fully client-side and runs locally on your machine with no ex
 
 1. Open your terminal and navigate to this directory:
    ```bash
-   cd meal-planner
+   cd Generate_Weekly_Meal_Plan
    ```
 2. Start a local HTTP server:
    ```bash
@@ -34,7 +34,7 @@ The application is fully client-side and runs locally on your machine with no ex
 ## 🔄 How to Add New Recipes
 
 Whenever you acquire new recipe PDFs:
-1. Save the `.pdf` file directly into this directory.
+1. Save the `.pdf` file directly into the `recipes/` directory.
 2. Run the interactive sync script in your terminal:
    ```bash
    python3 update_recipes.py
@@ -51,4 +51,4 @@ Whenever you acquire new recipe PDFs:
 * `app.js` — Core application logic, scheduler rules, local storage managers, and export triggers.
 * `recipes.js` — Pre-compiled database listing recipe details, category mapping, and ingredient arrays.
 * `update_recipes.py` — Database sync script.
-* `*.pdf` — Original recipe documents.
+* `recipes/` — Directory containing original recipe PDF documents.

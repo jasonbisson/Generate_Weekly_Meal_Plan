@@ -872,11 +872,27 @@ const RECIPES = [
         "dept": "Pantry"
       },
       {
-        "name": "parsley",
+        "name": "red bell pepper",
         "dept": "Produce"
       },
       {
-        "name": "dill",
+        "name": "arugula",
+        "dept": "Produce"
+      },
+      {
+        "name": "red onion",
+        "dept": "Produce"
+      },
+      {
+        "name": "chives",
+        "dept": "Produce"
+      },
+      {
+        "name": "basil",
+        "dept": "Produce"
+      },
+      {
+        "name": "parsley",
         "dept": "Produce"
       },
       {
@@ -884,12 +900,28 @@ const RECIPES = [
         "dept": "Produce"
       },
       {
+        "name": "garlic",
+        "dept": "Produce"
+      },
+      {
         "name": "olive oil",
         "dept": "Pantry"
       },
       {
-        "name": "red onion",
-        "dept": "Produce"
+        "name": "salt",
+        "dept": "Pantry"
+      },
+      {
+        "name": "black pepper",
+        "dept": "Pantry"
+      },
+      {
+        "name": "cooking spray",
+        "dept": "Pantry"
+      },
+      {
+        "name": "pine nuts",
+        "dept": "Pantry"
       }
     ]
   },

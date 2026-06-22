@@ -1,6 +1,7 @@
 // Global state
 let currentPlan = {}; // Structure: { week_num: { day_id: recipe_id } }
 let activeTab = 'planner';
+let shoppingView = 'combined';
 
 // Default Days of the Week and their categories
 const SLOT_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -158,6 +159,16 @@ function initEventListeners() {
         localStorage.setItem('shopping_checked_items', JSON.stringify(checkedItems));
     });
 
+    // Shopping list view toggle
+    document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.view-toggle-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            shoppingView = btn.getAttribute('data-view');
+            renderShoppingList();
+        });
+    });
+
     // Open Export List Modal
     document.getElementById('btn-export-list').addEventListener('click', () => {
         const checkedBoxes = document.querySelectorAll('.shopping-week-section input[type="checkbox"]:checked');
@@ -167,44 +178,82 @@ function initEventListeners() {
             return;
         }
 
-        // Group the selected ingredients by week and department
-        const grouped = {};
-        
-        checkedBoxes.forEach(cb => {
-            const parts = cb.id.split('-');
-            const weekNum = parts[0].replace('shopw', '');
-            const dept = parts[1].replace(/_/g, ' ');
-            
-            const labelSpan = cb.nextElementSibling;
-            const itemText = labelSpan ? labelSpan.textContent.trim() : '';
-            
-            if (!grouped[weekNum]) {
-                grouped[weekNum] = {};
-            }
-            if (!grouped[weekNum][dept]) {
-                grouped[weekNum][dept] = [];
-            }
-            grouped[weekNum][dept].push(itemText);
-        });
+        let body = `My Gourmet Meal Planner - Shopping List (${shoppingView === 'combined' ? 'Combined' : 'By Meal'})\n`;
+        body += `========================================================\n\n`;
 
-        // Construct Plain Text Body
-        let body = `My Gourmet Meal Planner - Shopping List\n`;
-        body += `========================================\n\n`;
-
-        Object.keys(grouped).sort().forEach(weekNum => {
-            body += `WEEK ${weekNum}\n`;
-            body += `-------\n`;
+        if (shoppingView === 'combined') {
+            const grouped = {};
             
-            const depts = Object.keys(grouped[weekNum]).sort();
-            depts.forEach(dept => {
-                body += `[${dept.toUpperCase()}]\n`;
-                grouped[weekNum][dept].sort().forEach(itemText => {
-                    body += `• ${itemText}\n`;
+            checkedBoxes.forEach(cb => {
+                const weekNum = cb.getAttribute('data-week') || '1';
+                const dept = cb.getAttribute('data-dept') || 'Other';
+                const ingredient = cb.getAttribute('data-ingredient') || '';
+                const meals = cb.getAttribute('data-meals') || '';
+                
+                if (!grouped[weekNum]) {
+                    grouped[weekNum] = {};
+                }
+                if (!grouped[weekNum][dept]) {
+                    grouped[weekNum][dept] = [];
+                }
+                grouped[weekNum][dept].push({ name: ingredient, meals: meals });
+            });
+
+            Object.keys(grouped).sort().forEach(weekNum => {
+                body += `WEEK ${weekNum}\n`;
+                body += `-------\n`;
+                
+                const depts = Object.keys(grouped[weekNum]).sort();
+                depts.forEach(dept => {
+                    body += `[${dept.toUpperCase()}]\n`;
+                    grouped[weekNum][dept].sort((a, b) => a.name.localeCompare(b.name)).forEach(item => {
+                        body += `• ${item.name} (${item.meals})\n`;
+                    });
+                    body += `\n`;
                 });
                 body += `\n`;
             });
-            body += `\n`;
-        });
+        } else {
+            // Grouped by week, then by meal, then by department
+            const grouped = {};
+            
+            checkedBoxes.forEach(cb => {
+                const weekNum = cb.getAttribute('data-week') || '1';
+                const mealName = cb.getAttribute('data-meal-name') || 'Other Meal';
+                const dept = cb.getAttribute('data-dept') || 'Other';
+                const ingredient = cb.getAttribute('data-ingredient') || '';
+                
+                if (!grouped[weekNum]) {
+                    grouped[weekNum] = {};
+                }
+                if (!grouped[weekNum][mealName]) {
+                    grouped[weekNum][mealName] = {};
+                }
+                if (!grouped[weekNum][mealName][dept]) {
+                    grouped[weekNum][mealName][dept] = [];
+                }
+                grouped[weekNum][mealName][dept].push(ingredient);
+            });
+
+            Object.keys(grouped).sort().forEach(weekNum => {
+                body += `WEEK ${weekNum}\n`;
+                body += `-------\n`;
+                
+                const meals = Object.keys(grouped[weekNum]).sort();
+                meals.forEach(mealName => {
+                    body += `📍 ${mealName.toUpperCase()}\n`;
+                    const depts = Object.keys(grouped[weekNum][mealName]).sort();
+                    depts.forEach(dept => {
+                        body += `  [${dept.toUpperCase()}]\n`;
+                        grouped[weekNum][mealName][dept].sort().forEach(ingName => {
+                            body += `  • ${ingName}\n`;
+                        });
+                    });
+                    body += `\n`;
+                });
+                body += `\n`;
+            });
+        }
 
         // Add custom notes if any exist
         const notesValue = customNotes.value.trim();
@@ -630,9 +679,9 @@ function viewRecipePdf(recipeId) {
     
     pdfModalTitle.textContent = recipe.name;
     // Serve the PDF locally. Because the index.html is run locally via http-server, 
-    // we can reference the file directly in the same folder.
-    pdfFrame.src = encodeURIComponent(recipe.file);
-    pdfExternalLink.href = recipe.file;
+    // we can reference the file inside the recipes folder.
+    pdfFrame.src = "recipes/" + encodeURIComponent(recipe.file);
+    pdfExternalLink.href = "recipes/" + recipe.file;
     pdfModal.classList.add('active');
 }
 
@@ -698,7 +747,14 @@ function renderShoppingList() {
             const recipeId = currentPlan[w]?.[d];
             if (recipeId) {
                 const recipe = RECIPES.find(r => r.id === recipeId);
-                if (recipe) weekMeals.push(recipe);
+                if (recipe) {
+                    weekMeals.push({
+                        dayIndex: d,
+                        dayName: SLOT_DAYS[d],
+                        category: SLOT_CATEGORIES[d],
+                        recipe: recipe
+                    });
+                }
             }
         }
         
@@ -711,51 +767,127 @@ function renderShoppingList() {
             continue;
         }
 
-        // 2. Consolidate ingredients and track source meals
-        const consolidated = {};
-        
-        weekMeals.forEach(recipe => {
-            const ingredients = recipe.ingredients || [];
-            ingredients.forEach(ing => {
-                const dept = ing.dept || 'Other';
-                const name = ing.name.toLowerCase().trim();
-                
-                if (!consolidated[dept]) {
-                    consolidated[dept] = {};
-                }
-                if (!consolidated[dept][name]) {
-                    consolidated[dept][name] = new Set();
-                }
-                consolidated[dept][name].add(recipe.name);
-            });
-        });
-
-        // 3. Render HTML grouped by department
         let htmlContent = `<h4>Week ${w}</h4>`;
-        
-        const sortedDepts = Object.keys(consolidated).sort();
-        if (sortedDepts.length === 0) {
-            htmlContent += `<p style="color: var(--text-muted); font-size: 0.9rem;">No ingredients available for these recipes.</p>`;
-        } else {
-            sortedDepts.forEach(dept => {
-                htmlContent += `<h5 class="dept-title" style="color: var(--text-secondary); margin-top: 12px; margin-bottom: 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;">${dept}</h5>`;
-                htmlContent += `<div class="shopping-list-items" style="margin-left: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">`;
-                
-                const sortedIngredients = Object.keys(consolidated[dept]).sort();
-                sortedIngredients.forEach(ingName => {
-                    const meals = Array.from(consolidated[dept][ingName]).join(', ');
-                    const displayIng = ingName.charAt(0).toUpperCase() + ingName.slice(1);
+
+        if (shoppingView === 'combined') {
+            // Consolidate ingredients and track source meals
+            const consolidated = {};
+            
+            weekMeals.forEach(mealObj => {
+                const recipe = mealObj.recipe;
+                const ingredients = recipe.ingredients || [];
+                ingredients.forEach(ing => {
+                    const dept = ing.dept || 'Other';
+                    const name = ing.name.toLowerCase().trim();
                     
-                    const checkboxId = `shop-w${w}-${dept.replace(/\s+/g, '_')}-${ingName.replace(/\s+/g, '_')}`;
-                    const isChecked = !!checkedItems[checkboxId];
-                    
-                    htmlContent += `
-                        <label class="shopping-item" style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                            <input type="checkbox" id="${checkboxId}" data-ingredient="${displayIng}" ${isChecked ? 'checked' : ''} onchange="toggleShoppingItem('${checkboxId}')" style="appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--border-color); border-radius: 4px; outline: none; cursor: pointer; display: grid; place-content: center; transition: var(--transition-fast);">
-                            <span><strong>${displayIng}</strong> <span style="font-size: 0.8rem; color: var(--text-muted);">(${meals})</span></span>
-                        </label>
-                    `;
+                    if (!consolidated[dept]) {
+                        consolidated[dept] = {};
+                    }
+                    if (!consolidated[dept][name]) {
+                        consolidated[dept][name] = new Set();
+                    }
+                    consolidated[dept][name].add(recipe.name);
                 });
+            });
+
+            // Render HTML grouped by department
+            const sortedDepts = Object.keys(consolidated).sort();
+            if (sortedDepts.length === 0) {
+                htmlContent += `<p style="color: var(--text-muted); font-size: 0.9rem;">No ingredients available for these recipes.</p>`;
+            } else {
+                sortedDepts.forEach(dept => {
+                    htmlContent += `<h5 class="dept-title" style="color: var(--text-secondary); margin-top: 12px; margin-bottom: 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;">${dept}</h5>`;
+                    htmlContent += `<div class="shopping-list-items" style="margin-left: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">`;
+                    
+                    const sortedIngredients = Object.keys(consolidated[dept]).sort();
+                    sortedIngredients.forEach(ingName => {
+                        const meals = Array.from(consolidated[dept][ingName]).join(', ');
+                        const displayIng = ingName.charAt(0).toUpperCase() + ingName.slice(1);
+                        
+                        const checkboxId = `shop-w${w}-${dept.replace(/\s+/g, '_')}-${ingName.replace(/\s+/g, '_')}`;
+                        const isChecked = !!checkedItems[checkboxId];
+                        
+                        htmlContent += `
+                            <label class="shopping-item" style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                                <input type="checkbox" id="${checkboxId}" 
+                                       data-view="combined"
+                                       data-week="${w}"
+                                       data-dept="${dept}"
+                                       data-ingredient="${displayIng}"
+                                       data-meals="${meals}"
+                                       ${isChecked ? 'checked' : ''} 
+                                       onchange="toggleShoppingItem('${checkboxId}')" 
+                                       style="appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--border-color); border-radius: 4px; outline: none; cursor: pointer; display: grid; place-content: center; transition: var(--transition-fast);">
+                                <span><strong>${displayIng}</strong> <span style="font-size: 0.8rem; color: var(--text-muted);">(${meals})</span></span>
+                            </label>
+                        `;
+                    });
+                    
+                    htmlContent += `</div>`;
+                });
+            }
+        } else {
+            // Render list by meal
+            weekMeals.forEach(mealObj => {
+                const { dayName, category, recipe } = mealObj;
+                const ingredients = recipe.ingredients || [];
+                
+                // Group ingredients by department for this specific meal
+                const mealDepts = {};
+                ingredients.forEach(ing => {
+                    const dept = ing.dept || 'Other';
+                    const name = ing.name.toLowerCase().trim();
+                    if (!mealDepts[dept]) {
+                        mealDepts[dept] = [];
+                    }
+                    mealDepts[dept].push(name);
+                });
+                
+                htmlContent += `
+                    <div class="shopping-meal-group">
+                        <div class="shopping-meal-group-header">
+                            <span class="recipe-name" onclick="viewRecipePdf('${recipe.id}')">${recipe.name}</span>
+                            <span class="category-tag ${category}" style="font-size: 0.65rem;">${dayName} • ${category}</span>
+                        </div>
+                `;
+                
+                const sortedDepts = Object.keys(mealDepts).sort();
+                if (sortedDepts.length === 0) {
+                    htmlContent += `<p style="color: var(--text-muted); font-size: 0.85rem; margin-left: 8px;">No ingredients listed for this recipe.</p>`;
+                } else {
+                    sortedDepts.forEach(dept => {
+                        htmlContent += `<h6 class="dept-title" style="color: var(--text-secondary); margin-top: 8px; margin-bottom: 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;">${dept}</h6>`;
+                        htmlContent += `<div class="shopping-list-items" style="margin-left: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px;">`;
+                        
+                        const sortedIngs = mealDepts[dept].sort();
+                        sortedIngs.forEach(ingName => {
+                            const displayIng = ingName.charAt(0).toUpperCase() + ingName.slice(1);
+                            
+                            const safeRecipeId = recipe.id.replace(/\s+/g, '_').replace(/['"()]/g, '');
+                            const safeDept = dept.replace(/\s+/g, '_');
+                            const safeIngName = ingName.replace(/\s+/g, '_');
+                            const checkboxId = `shop-w${w}-meal-${safeRecipeId}-${safeDept}-${safeIngName}`;
+                            const isChecked = !!checkedItems[checkboxId];
+                            
+                            htmlContent += `
+                                <label class="shopping-item" style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                                    <input type="checkbox" id="${checkboxId}" 
+                                           data-view="per-meal"
+                                           data-week="${w}"
+                                           data-meal-id="${recipe.id}"
+                                           data-meal-name="${recipe.name}"
+                                           data-dept="${dept}"
+                                           data-ingredient="${displayIng}" 
+                                           ${isChecked ? 'checked' : ''} 
+                                           onchange="toggleShoppingItem('${checkboxId}')" 
+                                           style="appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--border-color); border-radius: 4px; outline: none; cursor: pointer; display: grid; place-content: center; transition: var(--transition-fast);">
+                                    <span><strong>${displayIng}</strong></span>
+                                </label>
+                            `;
+                        });
+                        htmlContent += `</div>`;
+                    });
+                }
                 
                 htmlContent += `</div>`;
             });

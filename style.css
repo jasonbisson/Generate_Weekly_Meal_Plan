@@ -934,3 +934,53 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* Shopping list view toggle */
+.shopping-views-toggle {
+    display: inline-flex;
+    gap: 4px;
+    background-color: rgba(0, 0, 0, 0.2);
+    padding: 4px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    margin-bottom: 20px;
+}
+
+.view-toggle-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 6px 16px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.view-toggle-btn:hover {
+    color: var(--text-primary);
+}
+
+.view-toggle-btn.active {
+    background-color: var(--color-primary);
+    color: #0f172a;
+    box-shadow: var(--shadow-sm);
+}
+
+/* Shopping per-meal list group */
+.shopping-meal-group {
+    margin-top: 16px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    border-radius: var(--radius-md);
+    margin-bottom: 16px;
+    transition: var(--transition-fast);
+}
+
+.shopping-meal-group:hover {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+}
+
